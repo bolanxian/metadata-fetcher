@@ -119,7 +119,7 @@ test('tryRedirect', async () => {
   mockLocation = 'https://target.example/bar'
   info = resolve('atredir:foo')
   expect(info.id).toBe('at!foo')
-  await expect(tryRedirect(info)).resolves.toMatchObject({ id: 'target!bar' })
+  await expect(tryRedirect(info)).resolves.toBe(mockLocation)
 
   // returns null when redirect yields no location
   mockLocation = null

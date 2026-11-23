@@ -49,7 +49,7 @@ test('NoCache', async () => {
 })
 
 test('FsCache.keys', async () => {
-  const cache = new FsCache(createMockFs(), '/cache')
+  const cache = new FsCache(createMockFs(), '/cache', 10)
   expect([...cache.keys()]).toEqual([])
 
   await cache.set('a!b.json', 'x')
@@ -66,7 +66,7 @@ test('WebCache.keys', async () => {
 })
 
 describe.each([
-  ['FsCache', () => new FsCache(createMockFs(), '/cache')],
+  ['FsCache', () => new FsCache(createMockFs(), '/cache', 10)],
   ['WebCache', () => new WebCache(createMockCache())]
 ])('%s', (name, createCache) => {
   test(name, async () => {
