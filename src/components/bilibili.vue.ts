@@ -6,12 +6,13 @@ import { hasOwn, getOwn, matchAll } from 'bind:utils'
 import { slice } from 'bind:String'
 import { keys } from 'bind:Object'
 import { from } from 'bind:Array'
-import { BBDown } from './bbdown'
+import { hasServer } from '@/env'
 import { toHttps } from '@/bind'
 import { instantToString, formatDuration } from '@/utils/temporal'
 import { getDiscoverGlobalRegExp } from '@/meta-fetch/discover'
 import { definePluginComponent } from '@/meta-fetch/plugin'
 import { type ChannelData, type Data, toUrl, toSpaceUrl, bilibiliVideo } from '@/meta-fetch/platforms/bilibili-video'
+import { BBDown } from './bbdown'
 
 export const errorMap = {
   '-400': '请求错误',
@@ -289,7 +290,7 @@ export default definePluginComponent(bilibiliVideo, defineComponent({
                 disabled: state.drawer === void 0 || videoData.ugc_season == null,
                 onClick: handle.drawerEpisodes
               }, () => [data.episodesTitle]),
-              import.meta.env.TARGET !== 'pages' ? h(BBDown, { id }) : null
+              hasServer ? h(BBDown, { id }) : null
             ]),
             state.drawer !== void 0 ? h(Drawer, {
               width: 512,

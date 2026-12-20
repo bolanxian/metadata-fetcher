@@ -1,14 +1,14 @@
-import { defineComponent, shallowReactive, watchEffect, createVNode as h, onMounted } from 'vue'
-import type { Prop } from 'vue'
+
+import { type Prop, defineComponent, shallowReactive, watchEffect, createVNode as h, onMounted } from 'vue'
 import { Row, Col, Modal, Button, Input, Checkbox, Select, Option } from 'view-ui-plus'
-import { nextTick } from '../bind'
 import { entries } from 'bind:Object'
 import { from } from 'bind:Array'
-import { config } from '../config'
-const TARGET = import.meta.env.TARGET
+import { isClient } from '@/env'
+import { nextTick } from '@/bind'
+import { config } from '@/config'
 
 const DialogProps: Record<'guid' | 'path', Prop<string>> = { guid: null!, path: null! }
-export const Dialog = defineComponent(TARGET != 'client' ? {
+export const Dialog = defineComponent(!isClient ? {
   props: DialogProps,
   render: () => [null]
 } : {

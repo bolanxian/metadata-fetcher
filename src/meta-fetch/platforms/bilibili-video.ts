@@ -3,13 +3,14 @@ import * as cheerio from 'cheerio'
 import { assert, getOwn, $then, test } from 'bind:utils'
 import { slice } from 'bind:String'
 import { keys } from 'bind:Object'
+import { isServer } from '@/env'
+import { join, toHttps, htmlToText } from '@/bind'
+import * as BV from '@/utils/bv-encode'
+import { fromHTML } from '@/utils/find-json-object'
+import { instantToString } from '@/utils/temporal'
 import { $fetch, htmlInit, jsonInit } from '../fetch'
 import { defineDiscover } from '../discover'
 import { definePlugin, defaultRedirect, redirectPlugin } from '../plugin'
-import * as BV from '@/utils/bv-encode'
-import { fromHTML } from '@/utils/find-json-object'
-import { join, toHttps, htmlToText } from '@/bind'
-import { instantToString } from '@/utils/temporal'
 
 export { REG_AV, REG_BV } from '@/utils/bv-encode'
 export const REG_BGM = /^((?:ep|ss)\d+)$/
@@ -107,7 +108,7 @@ export const bilibiliVideo = definePlugin<Data>({
       tags: any
     }
     let extraData: Partial<Awaited<ReturnType<typeof loadAsJson>>> | undefined
-    if (channelData == null && import.meta.env.TARGET == 'server') {
+    if (channelData == null && isServer) {
       channelDataPromise ??= $then(import('@/utils/bilibili-channel.json'), $ => {
         channelData = $.default
       })

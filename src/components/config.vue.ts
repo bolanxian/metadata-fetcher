@@ -1,9 +1,9 @@
 
-import { defineComponent, shallowReactive, watchEffect, createVNode as h } from 'vue'
-import type { Prop } from 'vue'
+import { type Prop, defineComponent, shallowReactive, watchEffect, createVNode as h } from 'vue'
 import { Row, Col, Input, Checkbox, ButtonGroup, Button, Select, Option, Message, Modal } from 'view-ui-plus'
 import { entries } from 'bind:Object'
 import { from } from 'bind:Array'
+import { hasServer } from '@/env'
 import { nextTick } from '@/bind'
 import type { Config } from '@/config'
 
@@ -121,7 +121,7 @@ export default defineComponent({
               })
             ])
           ]),
-          import.meta.env.TARGET !== 'pages' ? h(Row, $rowAttrs, () => [
+          hasServer ? h(Row, $rowAttrs, () => [
             h(Col, $colAttrs2, () => [
               h(Checkbox, {
                 border: true,

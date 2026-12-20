@@ -3,12 +3,11 @@ import '@/meta-fetch/mod'
 import { type ComponentPublicInstance, createApp, createSSRApp } from 'vue'
 import { Message } from 'view-ui-plus'
 import { defineProperty, assign } from 'bind:Object'
-import { config } from './config'
-import { init, waitVisible } from './init'
-import App, { type Store } from './components/app.vue'
+import { isClient } from '@/env'
+import { config } from '@/config'
+import { init, waitVisible } from '@/init'
+import App, { type Store } from '@/components/app.vue'
 import { ready as readyTemporal } from '@/utils/temporal'
-const TARGET = import.meta.env.TARGET
-const CSR = TARGET == 'client'
 const tagName = 'metadata-fetcher'
 declare global {
   interface HTMLElementTagNameMap {
@@ -16,7 +15,10 @@ declare global {
   }
 }
 
-await Promise.all([waitVisible(), init(), readyTemporal])
+await Promise.all(isClient
+  ? [waitVisible(), init(), readyTemporal]
+  : [init(), readyTemporal]
+)
 
 export class MetadataFetcher extends HTMLElement {
   static {
@@ -33,7 +35,7 @@ export class MetadataFetcher extends HTMLElement {
   constructor() {
     super()
     let store: Store | undefined
-    if (CSR) {
+    if (isClient) {
       try {
         store = JSON.parse(this.getAttribute('data-store')!)
         this.removeAttribute('data-store')
@@ -42,7 +44,7 @@ export class MetadataFetcher extends HTMLElement {
         reportError(error)
       }
     }
-    const create = CSR && this.children.length > 0 ? createSSRApp : createApp
+    const create = isClient && this.children.length > 0 ? createSSRApp : createApp
     const app = create(App, { store })
     app.config.errorHandler = (err, instance, info) => {
       Message['error']('发生错误')

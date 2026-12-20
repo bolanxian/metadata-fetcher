@@ -2,8 +2,9 @@
 import { pipeTo, on } from 'bind:utils'
 import { seal, assign } from 'bind:Object'
 import { join } from 'bind:Array'
-import { defaultUserAgent as userAgent } from '@/meta-fetch/mod'
+import { isServer } from '@/env'
 import { escapeBatchWithDelimiter as escape } from '@/bind'
+import { defaultUserAgent as userAgent } from '@/meta-fetch/mod'
 const { error } = console
 
 const $command = 'bbdown'
@@ -95,7 +96,7 @@ export const echo = (id: string, opts: BBDownOptions) => {
 }
 
 export const handleRequest = (request: Request, cwd: string) => {
-  if (!import.meta.env.SSR) { return null! }
+  if (!isServer) { return null! }
   const { searchParams } = new URL(request.url)
   let id: string | undefined, args: BBDownOptions | undefined
   try {

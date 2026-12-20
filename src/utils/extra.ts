@@ -1,17 +1,15 @@
 
 import { defineComponent, onBeforeUnmount, onMounted, shallowReactive, createVNode as h } from 'vue'
 import { Card, Cell, CellGroup } from 'view-ui-plus'
-import { Temporal } from '@/deps/temporal'
 import { getOwn, on } from 'bind:utils'
 import { toFixed } from 'bind:Number'
 import { from } from 'bind:Array'
 import { values } from 'bind:Object'
+import { isServer, hasServer } from '@/env'
+import { Temporal } from '@/deps/temporal'
 import { discoverList, defineDiscover } from '@/meta-fetch/discover'
 import { definePlugin, definePluginComponent } from '@/meta-fetch/plugin'
 import { getSoftware } from './reg-utils'
-const TARGET = import.meta.env.TARGET
-const SSR = TARGET == 'server'
-const CSR = TARGET == 'client'
 const { parse } = JSON
 const defaultFetch = async () => ({})
 
@@ -57,12 +55,12 @@ definePluginComponent(discover, defineComponent({
   }
 }))
 
-SSR || CSR ? defineDiscover({
+hasServer ? defineDiscover({
   name: '',
   discover: [/^info$/],
   handle: m => 'extra/info/'
 }) : null!
-const info = SSR || CSR ? definePlugin<{}>({
+const info = hasServer ? definePlugin<{}>({
   name: '', path: 'extra/info',
   resolve(path) {
     if (!(path.length === 1 && path[0] === '')) { return }
@@ -72,7 +70,7 @@ const info = SSR || CSR ? definePlugin<{}>({
   fetch: defaultFetch,
   parse: () => ({ title: '系统信息' })
 }) : null!
-SSR || CSR ? definePluginComponent(info, defineComponent(SSR ? {
+hasServer ? definePluginComponent(info, defineComponent(isServer ? {
   props: null!,
   render: () => [null]
 } : {
@@ -148,13 +146,13 @@ ${toFixed((memory.used / memory.total) * 100, 2)}%\
   }
 })) : null!
 
-SSR || CSR ? defineDiscover({
+hasServer ? defineDiscover({
   name: '',
   discover: [/^software$/],
   handle: m => 'extra/software/'
 }) : null!
 type Software = Record<string, { name: string, version: string, path: string }>
-const software = SSR || CSR ? definePlugin({
+const software = hasServer ? definePlugin({
   name: '', path: 'extra/software',
   resolve(path) {
     if (!(path.length === 1 && path[0] === '')) { return }
@@ -164,7 +162,7 @@ const software = SSR || CSR ? definePlugin({
   fetch: defaultFetch,
   parse: () => ({ title: '软件' })
 }) : null!
-SSR || CSR ? definePluginComponent(software, defineComponent({
+hasServer ? definePluginComponent(software, defineComponent({
   props: null!,
   setup(props, ctx) {
     let data = shallowReactive<{ data: Software }>({ data: {} })
@@ -179,12 +177,12 @@ SSR || CSR ? definePluginComponent(software, defineComponent({
   }
 })) : null!
 
-SSR || CSR ? defineDiscover({
+hasServer ? defineDiscover({
   name: '',
   discover: [/^(?!noGlobal)(?:\u539F\u795E|proto-god)$/],
   handle: m => 'extra/proto-god/'
 }) : null!
-SSR || CSR ? definePlugin({
+hasServer ? definePlugin({
   name: '', path: 'extra/proto-god',
   resolve(path) {
     if (!(path.length === 1 && path[0] === '')) { return }
@@ -192,7 +190,7 @@ SSR || CSR ? definePlugin({
     return { id, displayId: id, cacheId: id, shortUrl: '', url: '' }
   },
   async fetch(cache, info) {
-    if (!SSR) { return }
+    if (!isServer) { return }
     const software: Software = parse(await getSoftware())
     return getOwn(software, '\u539F\u795E')
   },

@@ -1,13 +1,13 @@
 
 import { $then } from 'bind:utils'
+import { isPlugin } from '@/env'
 export { T as Temporal }; let T
 export let Intl, toTemporalInstant
 export let ready
 if (typeof Temporal === 'object' && Temporal != null) {
   T = Temporal
 } else {
-  const TARGET = import.meta.env.TARGET
-  const mod = TARGET == 'dsh' || TARGET == 'koishi'
+  const mod = isPlugin
     ? import('temporal-polyfill')
     : import('./dep-temporal')
   ready = $then(mod, $ => {

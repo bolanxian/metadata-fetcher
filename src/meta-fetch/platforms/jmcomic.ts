@@ -1,12 +1,12 @@
 
 import { test, match } from 'bind:utils'
+import { isServer } from '@/env'
 import { join } from '@/bind'
 import { instantToString } from '@/utils/temporal'
 import { config } from '../config'
 import { $fetch, jsonInit } from '../fetch'
 import { defineDiscover } from '../discover'
 import { definePlugin } from '../plugin'
-const SSR = import.meta.env.TARGET == 'server'
 const { now } = Date
 
 export const defaultApiHost = 'www.cdnbea.net'
@@ -31,7 +31,7 @@ definePlugin<any>({
     return { id, displayId: id, cacheId: id, shortUrl: '', url }
   },
   async fetch(cache, info) {
-    if (!SSR) { return }
+    if (!isServer) { return }
     return await cache.json(info.id, () => {
       const id = match(REG_JM, info.id)![1]!
       return getAlbum(id)

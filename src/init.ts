@@ -1,34 +1,30 @@
 
 import { on, off } from 'bind:utils'
-import { init as initConfig } from './config'
+import { isServer, isClient, isPages, canPersist } from '@/env'
 import type { BaseCache } from '@/meta-fetch/mod'
 import { init as $init, NoCache, FsCache, WebCache } from '@/meta-fetch/mod'
-import './utils/extra'
-
-const TARGET = import.meta.env.TARGET
-const SSR = TARGET == 'server'
-const CSR = TARGET == 'client'
-const PAGES = TARGET == 'pages'
+import { init as initConfig } from '@/config'
+import '@/utils/extra'
 
 export const init = async () => {
-  let $fetch = SSR ? fetch : null!
+  let $fetch = isServer ? fetch : null!
   let cache: BaseCache
-  if (SSR) {
+  if (isServer) {
     cache = await FsCache.create('./__cache__')
-  } else if (PAGES) {
+  } else if (isPages) {
     const $grant = await waitGrant()
     $fetch = $grant?.detail?.GM_fetch
     cache = $fetch != null ? await WebCache.create() : new NoCache()
   } else {
     cache = null!
   }
-  if (SSR || PAGES) {
+  if (canPersist) {
     $init({ cache, fetch: $fetch })
     await initConfig()
   }
 }
 
-export const waitVisible = CSR ? (
+export const waitVisible = isClient ? (
   () => document.visibilityState !== 'visible' ? new Promise<Event>(ok => {
     const type = 'visibilitychange'
     const done = (e: Event) => {
@@ -40,7 +36,7 @@ export const waitVisible = CSR ? (
   }) : null
 ) : null!
 
-export const waitGrant = PAGES ? (
+export const waitGrant = isPages ? (
   () => new Promise<CustomEvent | void>(ok => {
     const type = 'external:tampermonkey:grant'
     if (document.readyState === 'complete') { return ok() }
