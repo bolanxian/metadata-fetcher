@@ -10,14 +10,13 @@ import {
 } from 'bind:String'
 import { freeze } from 'bind:Object'
 import * as cheerio from 'cheerio'
-const TARGET = import.meta.env.TARGET
-const CLIENT = TARGET == 'client' || TARGET == 'pages'
+import { hasCheerio, isBrowser } from './env'
 
 export const noop = () => { }
 export const nextTick = queueMicrotask
 export const empty = freeze([])
 export const voidPromise = Promise.resolve()
-export const canHover = CLIENT ? matchMedia('(hover: hover)').matches : null!
+export const canHover = isBrowser ? matchMedia('(hover: hover)').matches : null!
 
 export const iterator: typeof Symbol.iterator = Symbol.iterator
 export const join = (iter: Iterable<any>, separator = ',') => {
@@ -99,7 +98,7 @@ export const escapeBatchWithDelimiter = (str: string) => {
   return str
 }
 
-export const htmlToText = import.meta.env.TARGET != 'client' ? (html: string, pre = false) => {
+export const htmlToText = hasCheerio ? (html: string, pre = false) => {
   if (!pre) { html = replace(/\r?\n/g, html, '') }
   const _ = cheerio.load(`<div>${html}</div>`, null, false)(':root')
   _.find('div,p,br').after('\n')

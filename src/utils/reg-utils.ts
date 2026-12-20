@@ -2,15 +2,14 @@
 import type { SpawnOptions, ChildProcess } from 'node:child_process'
 import { $then } from 'bind:utils'
 import { trim } from 'bind:String'
+import { isServer } from '@/env'
 const { parse, stringify } = JSON
-const TARGET = import.meta.env.TARGET
-const SSR = TARGET == 'server'
 
 let spawn: typeof import('node:child_process')['spawn']
 let Readable: typeof import('node:stream')['Readable']
 let regUtilsOptions: SpawnOptions
 
-export const ready = SSR ? $then(Promise.all([
+export const ready = isServer ? $then(Promise.all([
   import('node:child_process'),
   import('node:stream'),
 ]), ([cp, stream]) => {

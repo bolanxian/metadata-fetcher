@@ -4,12 +4,10 @@ import { seal, assign, keys } from 'bind:Object'
 import { indexOf } from 'bind:Array'
 import { type Config as MetaFetch, config as metaFetch, cache } from '@/meta-fetch/mod'
 import { getBrowser as getBrowserList } from '@/utils/reg-utils'
+import { canPersistConfig, isClient, isServer } from './env'
 const { parse, stringify } = JSON
 const { error } = console
 
-const TARGET = import.meta.env.TARGET
-const SSR = TARGET == 'server'
-const PAGES = TARGET == 'pages'
 const configName = '_config.json'
 
 type Browser = { name: string, args: string[] }
@@ -59,7 +57,7 @@ description="简介：\\n"
 })
 
 export const readConfig = async () => {
-  if (SSR || PAGES) {
+  if (canPersistConfig) {
     const data = await cache.get(configName)
     if (data != null) {
       assign(config, parse(data))
@@ -68,7 +66,7 @@ export const readConfig = async () => {
   return config
 }
 export const writeConfig = async (_config: Config) => {
-  if (TARGET == 'client') {
+  if (isClient) {
     const resp = await fetch('./.config', {
       method: 'POST',
       body: stringify(_config),
@@ -82,7 +80,7 @@ export const writeConfig = async (_config: Config) => {
     }
     return false
   }
-  if (SSR || PAGES) {
+  if (canPersistConfig) {
     await cache.set(configName, stringify(_config))
     assign(config, _config)
   }
@@ -97,7 +95,7 @@ export const init = async () => {
     error(e)
     needWrite = true
   }
-  if (SSR) {
+  if (isServer) {
     if (config.browsers == null) {
       try {
         const data = await getBrowserList()

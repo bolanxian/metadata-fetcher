@@ -15,11 +15,8 @@ import ConfigVue from './config.vue'
 import { Dialog } from './dialog'
 import { Scannable } from './scannable.vue'
 import './bilibili.vue'
+import { isClient, isPages, isServer } from '@/env'
 
-const TARGET = import.meta.env.TARGET
-const SSR = TARGET == 'server'
-const CSR = TARGET == 'client'
-const PAGES = TARGET == 'pages'
 export const S = /\s+/, P = /^\w/
 export const Data = Symbol('Data')
 
@@ -111,7 +108,7 @@ export const createData = (store: Store): Data => {
     data.mode = 'dialog'
     data.dialogType = slice(store.mode, 7) as any
   } else {
-    if (!SSR) {
+    if (!isServer) {
       data.maybeHttp = store.input ? resolveAsHttp(store.input) : null
       const [plugin] = xparse(store.input)
       if (plugin != null) {
@@ -151,18 +148,18 @@ export const prefetchStore = async (store: Store) => {
 }
 
 export default defineComponent({
-  props: PAGES ? (void 0)! : { store: null! as Prop<Store> },
+  props: isPages ? (void 0)! : { store: null! as Prop<Store> },
   setup(props, { expose }) {
-    const store: Store = SSR
+    const store: Store = isServer
       ? props.store!
-      : shallowReactive(CSR ? props.store! : createStore('default', ''))
-    const data: Data = SSR
+      : shallowReactive(isClient ? props.store! : createStore('default', ''))
+    const data: Data = isServer
       ? store[Data]!
       : shallowReactive(createData(store))
 
-    CSR && onMounted(() => { data.disabled = false })
-    !SSR && expose({ __proto__: toRaw(props), data })
-    !SSR && watch(() => trim(store.input), input => {
+    isClient && onMounted(() => { data.disabled = false })
+    !isServer && expose({ __proto__: toRaw(props), data })
+    !isServer && watch(() => trim(store.input), input => {
       if (data.mode === 'batch') {
         data.batchResolved = resolveBatch(input)
       } else {
@@ -177,7 +174,7 @@ export default defineComponent({
       if (vm != null) { nextTick(vm.resizeTextarea) }
       data.outputRef = vm
     }
-    const handleSelect = CSR ? (name: string) => {
+    const handleSelect = isClient ? (name: string) => {
       if (data.disabled) { return }
       if (name === 'document') {
         if (data.component === DocumentComp) { return }
@@ -201,7 +198,7 @@ export default defineComponent({
         }
       }
     } : null!
-    const handleSearch = CSR ? () => {
+    const handleSearch = isClient ? () => {
       if (data.disabled) { return }
       if (data.mode === 'batch') {
         location.href = `./.batch?${createBatchParams(data.batchType, data.batchResolved)}`
@@ -213,7 +210,7 @@ export default defineComponent({
           location.href = `./.search?.=${encodeURIComponent(id)}`
         }
       }
-    } : PAGES ? async () => {
+    } : isPages ? async () => {
       const id = store.resolved?.id
       if (data.disabled = id !== 'ice') { return }
       const [, , , , parsedPromise] = xparse(store.input)
@@ -221,7 +218,7 @@ export default defineComponent({
         store.output = _render(store.parsed, store.config.template)
       }
     } : null!
-    const handleFocus = !SSR ? (e: FocusEvent) => {
+    const handleFocus = !isServer ? (e: FocusEvent) => {
       (e.target as HTMLInputElement).select()
     } : null!
     const handleOk = async (data: any) => {
@@ -230,7 +227,7 @@ export default defineComponent({
         ok = await writeConfig(data)
       } finally {
         if (ok) {
-          if (!PAGES) { location.reload(); return }
+          if (!isPages) { location.reload(); return }
           assign(store.config, data)
           store.output = store.parsed != null ? _render(store.parsed, store.config.template) : ''
         } else {
@@ -248,7 +245,7 @@ export default defineComponent({
       ]),
       h(Row, { gutter: 8 }, () => [
         h(Col, data.component != null ? $colAttrs1 : $colAttrs0, () => [
-          !PAGES ? h(Menu, {
+          !isPages ? h(Menu, {
             style: 'margin-left:8px;margin-right:8px;z-index:1000',
             mode: 'horizontal',
             activeName: store.mode,
@@ -273,8 +270,8 @@ export default defineComponent({
               ? h(Scannable, { icon: 'ios-globe-outline', text: `https://${data.maybeHttp}` })
               : h(Scannable, { icon: 'ios-search', text: store.input }),
             append: () => {
-              const disabled = SSR ? true : (
-                (!PAGES && data.disabled) || (store.resolved == null && data.batchResolved == null)
+              const disabled = isServer ? true : (
+                (!isPages && data.disabled) || (store.resolved == null && data.batchResolved == null)
               )
               return h(Button, {
                 icon: disabled ? 'md-help' : 'md-arrow-forward',
@@ -309,8 +306,8 @@ export default defineComponent({
           store.error != null
             ? h(Alert, { type: 'error', showIcon: true, style: 'margin-bottom:0' }, () => [store.error])
             : null,
-          SSR || CSR || (PAGES && !data.disabled)
-            ? PAGES || (CSR && !data.disabled)
+          isServer || isClient || (isPages && !data.disabled)
+            ? isPages || (isClient && !data.disabled)
               ? h(Input, {
                 key: 'output',
                 ref: handleRefOutput,
@@ -318,7 +315,7 @@ export default defineComponent({
                 type: 'textarea',
                 autosize: { minRows: 20, maxRows: 1 / 0 },
                 modelValue: store.output,
-                'onUpdate:modelValue': CSR && !data.outputReadonly
+                'onUpdate:modelValue': isClient && !data.outputReadonly
                   ? (value: string) => { store.output = value }
                   : null,
                 readonly: data.outputReadonly,
@@ -327,7 +324,7 @@ export default defineComponent({
                 h('textarea', { class: 'ivu-input', style: 'min-height:430px', readonly: true }, [store.output])
               ])
             : null,
-          (CSR || PAGES) && !data.disabled
+          (isClient || isPages) && !data.disabled
             ? h(ConfigVue, { config: store.config, handleOk })
             : null
         ]),
@@ -335,7 +332,7 @@ export default defineComponent({
           h(data.component!, { data: store.data })
         ]) : null
       ]),
-      CSR && !data.disabled && data.mode === 'dialog'
+      isClient && !data.disabled && data.mode === 'dialog'
         ? h(Dialog, { guid: data.dialogType, path: store.input })
         : null
     ]
