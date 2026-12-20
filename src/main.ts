@@ -7,8 +7,7 @@ import { config } from './config'
 import { init, waitVisible } from './init'
 import App, { type Store } from './components/app.vue'
 import { ready as readyTemporal } from '@/utils/temporal'
-const TARGET = import.meta.env.TARGET
-const CSR = TARGET == 'client'
+import { isClient } from './env'
 const tagName = 'metadata-fetcher'
 declare global {
   interface HTMLElementTagNameMap {
@@ -33,7 +32,7 @@ export class MetadataFetcher extends HTMLElement {
   constructor() {
     super()
     let store: Store | undefined
-    if (CSR) {
+    if (isClient) {
       try {
         store = JSON.parse(this.getAttribute('data-store')!)
         this.removeAttribute('data-store')
@@ -42,7 +41,7 @@ export class MetadataFetcher extends HTMLElement {
         reportError(error)
       }
     }
-    const create = CSR && this.children.length > 0 ? createSSRApp : createApp
+    const create = isClient && this.children.length > 0 ? createSSRApp : createApp
     const app = create(App, { store })
     app.config.errorHandler = (err, instance, info) => {
       Message['error']('发生错误')

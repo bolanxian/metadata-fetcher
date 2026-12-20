@@ -5,7 +5,7 @@ import { $then, on, encodeText } from 'bind:utils'
 import { keys } from 'bind:Object'
 import { type BBDownOptions, create, echo } from '../utils/bbdown'
 import { removeLast } from '../bind'
-const TARGET = import.meta.env.TARGET
+import { isClient } from '@/env'
 
 type Xterm = InstanceType<typeof Xterm>
 let Xterm: typeof import('@xterm/xterm').Terminal
@@ -20,7 +20,7 @@ const $colAttrs2 = { span: 3, style: 'text-align:right;padding-right:8px;line-he
 const ON_MODEL = 'onUpdate:modelValue'
 const width = 864 + 32
 
-export const BBDown = defineComponent(TARGET != 'client' ? {
+export const BBDown = defineComponent(!isClient ? {
   props: { id: null! as Prop<string> },
   render() {
     return h(Button, { disabled: true }, () => ['下载', null])

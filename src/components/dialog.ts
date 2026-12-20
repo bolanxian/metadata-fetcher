@@ -5,10 +5,10 @@ import { nextTick } from '../bind'
 import { entries } from 'bind:Object'
 import { from } from 'bind:Array'
 import { config } from '../config'
-const TARGET = import.meta.env.TARGET
+import { isClient } from '@/env'
 
 const DialogProps: Record<'guid' | 'path', Prop<string>> = { guid: null!, path: null! }
-export const Dialog = defineComponent(TARGET != 'client' ? {
+export const Dialog = defineComponent(!isClient ? {
   props: DialogProps,
   render: () => [null]
 } : {

@@ -2,7 +2,7 @@ import { type Prop, defineComponent, shallowReactive, watchEffect, createVNode a
 import { Button, Poptip, SkeletonItem, RadioGroup, Radio } from 'view-ui-plus'
 import { $then } from 'bind:utils'
 import { canHover } from '@/bind'
-const TARGET = import.meta.env.TARGET
+import { isPages, isServer } from '@/env'
 
 let $Scannable: typeof import('@/deps/dep-scannable')
 let ready: Promise<void>
@@ -11,7 +11,7 @@ const load = () => {
     $Scannable = $
   })
 }
-if (TARGET == 'pages') { load() }
+if (isPages) { load() }
 
 type Type = 'QRCode' | 'DataMatrix' | 'Code128'
 const $data = shallowReactive<{
@@ -22,7 +22,7 @@ const $data = shallowReactive<{
 const setType = (val: Type) => { $data.type = val }
 
 const ScannableProps: Record<'icon' | 'text', Prop<string>> = { icon: null!, text: null! }
-export const Scannable = defineComponent(TARGET == 'server' ? {
+export const Scannable = defineComponent(isServer ? {
   props: ScannableProps,
   render() {
     return h(Poptip, {
@@ -66,7 +66,7 @@ export const Scannable = defineComponent(TARGET == 'server' ? {
         isAborted = true
         if (data.url == null) { data.text = null }
       })
-      if (TARGET != 'pages') { load() }
+      if (!isPages) { load() }
       await new Promise(ok => { setTimeout(ok, 200) })
       await ready
       if (isAborted) { return }

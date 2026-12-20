@@ -6,6 +6,7 @@ import { entries } from 'bind:Object'
 import { from } from 'bind:Array'
 import { nextTick } from '@/bind'
 import type { Config } from '@/config'
+import { hasServer } from '@/env'
 
 export default defineComponent({
   props: { config: null! as Prop<Config>, handleOk: null! as Prop<(data: any) => any> },
@@ -121,7 +122,7 @@ export default defineComponent({
               })
             ])
           ]),
-          import.meta.env.TARGET !== 'pages' ? h(Row, $rowAttrs, () => [
+          hasServer ? h(Row, $rowAttrs, () => [
             h(Col, $colAttrs2, () => [
               h(Checkbox, {
                 border: true,
