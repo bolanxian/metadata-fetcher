@@ -7,7 +7,7 @@ import { slice } from 'bind:String'
 import { keys } from 'bind:Object'
 import { from } from 'bind:Array'
 import { hasServer } from '@/env'
-import { toHttps } from '@/bind'
+import { nextTick, toHttps } from '@/bind'
 import { instantToString, formatDuration } from '@/utils/temporal'
 import { getDiscoverGlobalRegExp } from '@/meta-fetch/discover'
 import { definePluginComponent } from '@/meta-fetch/plugin'
@@ -187,7 +187,7 @@ export default definePluginComponent(bilibiliVideo, defineComponent({
           break
         case 'episodes':
           state.drawerTitle = data.episodesTitle
-          state.drawerChildren = renderDrawerEpisodes(videoData)
+          state.drawerChildren = [h(DrawerEpisodes, { videoData })]
           break
       }
     })
@@ -315,21 +315,55 @@ const renderDrawerParts = (videoData: any) => [h(CellGroup, null, () => from(
     ]
   })
 ))]
-const renderDrawerEpisodes = (videoData: any) => from(
-  videoData.ugc_season.sections ?? [], (section: any) => h(Card, {
-    title: `${section.title}[${section.episodes.length}]`
-  }, () => [
-    h(CellGroup, null, () => from(
-      section.episodes, (episode: any) => h(Cell, {
-        title: episode.title,
-        extra: formatDuration(episode.arc.duration),
-        selected: videoData.aid == episode.aid
-      }, {
-        label: () => {
-          const id = `av${episode.aid}`
-          return [h('a', { ...$a, href: toUrl(id) }, [id])]
-        }
+const DrawerEpisodes = defineComponent({
+  props: { videoData: null! },
+  setup({ videoData }, ctx) {
+    const selectedAid = videoData.aid
+    const sections: any[] = videoData.ugc_season.sections ?? []
+    let root: HTMLElement | undefined
+    let selectedSectionId: number
+    const onVnodeMounted = (vnode: VNode) => {
+      root = vnode.el as any
+      const section = root!.querySelector(`[data-section-id="${+selectedSectionId}"]`)!
+      const episode = root!.querySelector(`[data-episode-aid="${+selectedAid}"]`)!
+      nextTick(() => {
+        section.scrollIntoView()
+        nextTick(() => {
+          episode.scrollIntoView({ block: 'nearest' })
+        })
       })
-    ))
-  ])
-)
+    }
+    return () => [
+      h(ButtonGroup, { style: 'margin-bottom:16px', size: 'small' }, () => from(
+        sections, (section) => h(Button, {
+          onClick() { root!.querySelector(`[data-section-id="${+section.id}"]`)!.scrollIntoView() }
+        }, () => [`${section.title}[${section.episodes.length}]`])
+      )),
+      h('div', { onVnodeMounted }, from(
+        sections, (section) => h(Card, {
+          key: `section-${section.id}`,
+          ['data-section-id']: section.id,
+          title: `${section.title}[${section.episodes.length}]`,
+        }, () => h(CellGroup, null, () => from(
+          section.episodes, (episode: any) => {
+            const aid = episode.aid
+            const selected = selectedAid === aid
+            if (selected) { selectedSectionId = section.id }
+            return h(Cell, {
+              key: `episode-${aid}`,
+              ['data-episode-aid']: aid,
+              title: episode.title,
+              extra: formatDuration(episode.arc.duration),
+              selected,
+            }, {
+              label: () => {
+                const id = `av${episode.aid}`
+                return [h('a', { ...$a, href: toUrl(id) }, [id])]
+              }
+            })
+          }
+        )))
+      )),
+    ]
+  }
+})
